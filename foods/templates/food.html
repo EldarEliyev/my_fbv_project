@@ -1,0 +1,726 @@
+{% load custom_filters %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Food Shop</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --cream: #fdf6ec;
+      --warm: #f5e6cc;
+      --brown: #3b2414;
+      --amber: #c8621a;
+      --gold: #e8a832;
+      --muted: #7a5c42;
+      --white: #ffffff;
+      --shadow: rgba(59,36,20,0.12);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background-color: var(--cream);
+      font-family: 'DM Sans', sans-serif;
+      color: var(--brown);
+      min-height: 100vh;
+    }
+
+    /* ── HERO HEADER ── */
+    header {
+      background: var(--brown);
+      position: relative;
+      overflow: hidden;
+      padding: 60px 40px 50px;
+      text-align: center;
+    }
+
+    header::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at 70% 30%, rgba(200,98,26,.35) 0%, transparent 60%),
+                  radial-gradient(ellipse at 20% 80%, rgba(232,168,50,.2) 0%, transparent 50%);
+      pointer-events: none;
+    }
+
+    .header-eyebrow {
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 500;
+      font-size: 0.75rem;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 14px;
+    }
+
+    header h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(2.4rem, 6vw, 4.2rem);
+      font-weight: 900;
+      color: var(--white);
+      line-height: 1.1;
+      position: relative;
+    }
+
+    header h1 span {
+      color: var(--gold);
+    }
+
+    .header-sub {
+      margin-top: 16px;
+      font-size: 1rem;
+      font-weight: 300;
+      color: rgba(255,255,255,.65);
+      letter-spacing: 0.02em;
+    }
+
+    .header-divider {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      margin-top: 28px;
+    }
+    .header-divider span { width: 50px; height: 1px; background: var(--gold); opacity: .5; }
+    .header-divider em { font-size: 1.3rem; }
+
+    /* ── SEARCH / FILTER BAR ── */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      max-width: 1200px;
+      margin: 36px auto 0;
+      padding: 0 28px;
+    }
+
+    .search-wrap {
+      flex: 1;
+      min-width: 200px;
+      position: relative;
+    }
+    .search-wrap input {
+      width: 100%;
+      padding: 12px 18px 12px 44px;
+      border: 1.5px solid var(--warm);
+      border-radius: 50px;
+      background: var(--white);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.92rem;
+      color: var(--brown);
+      outline: none;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    .search-wrap input:focus {
+      border-color: var(--amber);
+      box-shadow: 0 0 0 3px rgba(200,98,26,.1);
+    }
+    .search-wrap svg {
+      position: absolute;
+      left: 15px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    .sort-select {
+      padding: 12px 18px;
+      border: 1.5px solid var(--warm);
+      border-radius: 50px;
+      background: var(--white);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.92rem;
+      color: var(--brown);
+      cursor: pointer;
+      outline: none;
+      transition: border-color .2s;
+    }
+    .sort-select:focus { border-color: var(--amber); }
+
+    .view-toggle {
+      display: flex;
+      gap: 6px;
+    }
+    .view-btn {
+      width: 40px; height: 40px;
+      border: 1.5px solid var(--warm);
+      border-radius: 10px;
+      background: var(--white);
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      color: var(--muted);
+      transition: all .2s;
+    }
+    .view-btn.active, .view-btn:hover {
+      background: var(--amber);
+      border-color: var(--amber);
+      color: var(--white);
+    }
+
+    /* ── STATS BAR ── */
+    .stats-bar {
+      max-width: 1200px;
+      margin: 18px auto 0;
+      padding: 0 28px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .stats-bar span {
+      font-size: 0.83rem;
+      color: var(--muted);
+    }
+    .stats-bar strong {
+      color: var(--amber);
+      font-weight: 600;
+    }
+
+    /* ── GRID ── */
+    .grid {
+      max-width: 1200px;
+      margin: 28px auto 60px;
+      padding: 0 28px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 28px;
+      transition: all .3s;
+    }
+
+    .grid.list-view {
+      grid-template-columns: 1fr;
+    }
+
+    /* ── CARD ── */
+    .card {
+      background: var(--white);
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 4px 20px var(--shadow);
+      transition: transform .28s cubic-bezier(.34,1.56,.64,1), box-shadow .28s ease;
+      animation: fadeUp .45s both;
+    }
+    .card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 16px 40px rgba(59,36,20,.18);
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(22px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* stagger delays */
+    .card:nth-child(1)  { animation-delay: .04s }
+    .card:nth-child(2)  { animation-delay: .08s }
+    .card:nth-child(3)  { animation-delay: .12s }
+    .card:nth-child(4)  { animation-delay: .16s }
+    .card:nth-child(5)  { animation-delay: .20s }
+    .card:nth-child(6)  { animation-delay: .24s }
+    .card:nth-child(7)  { animation-delay: .28s }
+    .card:nth-child(8)  { animation-delay: .32s }
+
+    .card-img {
+      width: 100%;
+      height: 200px;
+      background: linear-gradient(135deg, var(--warm) 0%, #ead5b0 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 4rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .card-img::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to bottom, transparent 60%, rgba(59,36,20,.08));
+    }
+
+    .badge {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      background: var(--amber);
+      color: var(--white);
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      padding: 4px 12px;
+      border-radius: 50px;
+    }
+
+    .card-body {
+      padding: 22px 24px;
+    }
+
+    .card-name {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: var(--brown);
+      margin-bottom: 6px;
+    }
+
+    .card-desc {
+      font-size: 0.88rem;
+      color: var(--muted);
+      line-height: 1.6;
+      margin-bottom: 12px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .card-ingredients {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 18px;
+    }
+    .tag {
+      background: var(--warm);
+      color: var(--brown);
+      font-size: 0.73rem;
+      font-weight: 500;
+      padding: 4px 11px;
+      border-radius: 50px;
+    }
+
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .price {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.55rem;
+      font-weight: 700;
+      color: var(--amber);
+    }
+    .price sup { font-size: 0.85rem; vertical-align: super; }
+
+    .btn-add {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--brown);
+      color: var(--white);
+      border: none;
+      border-radius: 50px;
+      padding: 10px 20px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.88rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background .2s, transform .15s;
+    }
+    .btn-add:hover {
+      background: var(--amber);
+      transform: scale(1.04);
+    }
+    .btn-add svg { width: 15px; height: 15px; }
+
+    /* ── LIST VIEW overrides ── */
+    .list-view .card {
+      display: flex;
+      flex-direction: row;
+    }
+    .list-view .card-img {
+      width: 160px;
+      height: auto;
+      flex-shrink: 0;
+      font-size: 3rem;
+    }
+    .list-view .card-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    /* ── CART BUTTON ── */
+    .cart-fab {
+      position: fixed;
+      bottom: 32px;
+      right: 32px;
+      width: 58px; height: 58px;
+      background: var(--amber);
+      border: none;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 8px 28px rgba(200,98,26,.45);
+      transition: transform .2s, box-shadow .2s;
+      z-index: 100;
+    }
+    .cart-fab:hover {
+      transform: scale(1.1);
+      box-shadow: 0 12px 36px rgba(200,98,26,.55);
+    }
+    .cart-fab svg { color: var(--white); }
+    .cart-count {
+      position: absolute;
+      top: -4px; right: -4px;
+      width: 22px; height: 22px;
+      background: var(--brown);
+      color: var(--white);
+      border-radius: 50%;
+      font-size: 0.7rem;
+      font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      display: none;
+    }
+
+    /* ── EMPTY STATE ── */
+    .empty {
+      grid-column: 1/-1;
+      text-align: center;
+      padding: 80px 20px;
+    }
+    .empty-icon { font-size: 4rem; margin-bottom: 16px; }
+    .empty h2 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.6rem;
+      margin-bottom: 8px;
+    }
+    .empty p { color: var(--muted); }
+
+    /* ── TOAST ── */
+    .toast {
+      position: fixed;
+      bottom: 100px;
+      right: 32px;
+      background: var(--brown);
+      color: var(--white);
+      padding: 12px 22px;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      box-shadow: 0 6px 20px var(--shadow);
+      transform: translateY(20px);
+      opacity: 0;
+      pointer-events: none;
+      transition: all .3s;
+      z-index: 200;
+    }
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    /* ── FOOTER ── */
+    footer {
+      text-align: center;
+      padding: 32px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      border-top: 1px solid var(--warm);
+    }
+
+    @media (max-width: 600px) {
+      header { padding: 44px 20px 36px; }
+      .toolbar, .stats-bar, .grid { padding: 0 16px; }
+      .list-view .card { flex-direction: column; }
+      .list-view .card-img { width: 100%; height: 150px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <p class="header-eyebrow">✦ Est. 2024 ✦</p>
+  <h1>{{ welcome_msg|default:"Welcome to our <span>Food</span> Shop!" }}</h1>
+  <p class="header-sub">Handcrafted flavors, delivered with love</p>
+  <div class="header-divider">
+    <span></span>
+    <em>🍽️</em>
+    <span></span>
+  </div>
+</header>
+
+<!-- TOOLBAR -->
+<div class="toolbar">
+  <div class="search-wrap">
+    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+      <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+    </svg>
+    <input type="text" id="searchInput" placeholder="Search dishes…" oninput="filterCards()"/>
+  </div>
+  <select class="sort-select" id="sortSelect" onchange="sortCards()">
+    <option value="default">Sort: Default</option>
+    <option value="price-asc">Price: Low → High</option>
+    <option value="price-desc">Price: High → Low</option>
+    <option value="name-asc">Name: A → Z</option>
+  </select>
+  <div class="view-toggle">
+    <button class="view-btn active" id="gridBtn" title="Grid view" onclick="setView('grid')">
+      <svg width="15" height="15" fill="currentColor" viewBox="0 0 16 16">
+        <path d="M1 2a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1zm5 0a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1zm5 0a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1zM1 7a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1zm5 0a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1zm5 0a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1zM1 12a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1zm5 0a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1zm5 0a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1z"/>
+      </svg>
+    </button>
+    <button class="view-btn" id="listBtn" title="List view" onclick="setView('list')">
+      <svg width="15" height="15" fill="currentColor" viewBox="0 0 16 16">
+        <path fill-rule="evenodd" d="M2.5 12a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5zm0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5zm0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5z"/>
+      </svg>
+    </button>
+  </div>
+</div>
+
+<div class="stats-bar">
+  <span>Showing <strong id="visibleCount">{{ foods|length }}</strong> of <strong>{{ foods|length }}</strong> dishes</span>
+</div>
+
+<!-- FOOD GRID -->
+<div class="grid" id="foodGrid">
+
+  {% for food in foods %}
+  <div class="card"
+       data-name="{{ food.name|lower }}"
+       data-desc="{{ food.description|lower|default:'' }}"
+       data-price="{{ food.price }}">
+    <div class="card-img">
+      🍽️
+      {% if forloop.first %}<span class="badge">⭐ Popular</span>{% endif %}
+    </div>
+    <div class="card-body">
+      <h2 class="card-name">{{ food.name }}</h2>
+      {% if food.description %}
+        <p class="card-desc">{{ food.description }}</p>
+      {% endif %}
+      {% if food.ingredients %}
+        <div class="card-ingredients">
+          {% for ing in food.ingredients|slice:":80"|split:", " %}
+            <span class="tag">{{ ing }}</span>
+          {% endfor %}
+        </div>
+      {% endif %}
+      <div class="card-footer">
+        <span class="price"><sup>$</sup>{{ food.price }}</span>
+        <button class="btn-add" onclick="addToCart('{{ food.name }}')">
+          <svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path d="M12 5v14M5 12h14"/>
+          </svg>
+          Add to Cart
+        </button>
+      </div>
+    </div>
+  </div>
+  {% empty %}
+  <!-- DEMO CARDS (shown when no DB data) -->
+  <div class="card" data-name="spaghetti carbonara" data-desc="classic italian pasta" data-price="14.99">
+    <div class="card-img">🍝<span class="badge">⭐ Popular</span></div>
+    <div class="card-body">
+      <h2 class="card-name">Spaghetti Carbonara</h2>
+      <p class="card-desc">Classic Roman pasta with silky egg sauce, guanciale, and Pecorino Romano.</p>
+      <div class="card-ingredients">
+        <span class="tag">Spaghetti</span><span class="tag">Eggs</span><span class="tag">Guanciale</span><span class="tag">Pecorino</span>
+      </div>
+      <div class="card-footer">
+        <span class="price"><sup>$</sup>14.99</span>
+        <button class="btn-add" onclick="addToCart('Spaghetti Carbonara')">
+          <svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+          Add to Cart
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" data-name="margherita pizza" data-desc="classic pizza" data-price="12.50">
+    <div class="card-img">🍕</div>
+    <div class="card-body">
+      <h2 class="card-name">Margherita Pizza</h2>
+      <p class="card-desc">Stone-baked Neapolitan pizza with San Marzano tomatoes and fresh mozzarella.</p>
+      <div class="card-ingredients">
+        <span class="tag">Dough</span><span class="tag">Tomato</span><span class="tag">Mozzarella</span><span class="tag">Basil</span>
+      </div>
+      <div class="card-footer">
+        <span class="price"><sup>$</sup>12.50</span>
+        <button class="btn-add" onclick="addToCart('Margherita Pizza')">
+          <svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+          Add to Cart
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" data-name="beef burger" data-desc="juicy burger" data-price="11.00">
+    <div class="card-img">🍔</div>
+    <div class="card-body">
+      <h2 class="card-name">Beef Burger</h2>
+      <p class="card-desc">Smash-style double patty with aged cheddar, caramelised onions, and house sauce.</p>
+      <div class="card-ingredients">
+        <span class="tag">Beef</span><span class="tag">Cheddar</span><span class="tag">Brioche</span><span class="tag">Pickles</span>
+      </div>
+      <div class="card-footer">
+        <span class="price"><sup>$</sup>11.00</span>
+        <button class="btn-add" onclick="addToCart('Beef Burger')">
+          <svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+          Add to Cart
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" data-name="caesar salad" data-desc="fresh salad" data-price="9.75">
+    <div class="card-img">🥗</div>
+    <div class="card-body">
+      <h2 class="card-name">Caesar Salad</h2>
+      <p class="card-desc">Crisp romaine, house-made Caesar dressing, shaved Parmesan, and garlic croutons.</p>
+      <div class="card-ingredients">
+        <span class="tag">Romaine</span><span class="tag">Parmesan</span><span class="tag">Croutons</span><span class="tag">Anchovy</span>
+      </div>
+      <div class="card-footer">
+        <span class="price"><sup>$</sup>9.75</span>
+        <button class="btn-add" onclick="addToCart('Caesar Salad')">
+          <svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+          Add to Cart
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" data-name="chocolate lava cake" data-desc="dessert" data-price="7.50">
+    <div class="card-img">🎂</div>
+    <div class="card-body">
+      <h2 class="card-name">Chocolate Lava Cake</h2>
+      <p class="card-desc">Warm dark-chocolate fondant with a molten centre, served with vanilla bean ice cream.</p>
+      <div class="card-ingredients">
+        <span class="tag">Dark Chocolate</span><span class="tag">Butter</span><span class="tag">Eggs</span><span class="tag">Flour</span>
+      </div>
+      <div class="card-footer">
+        <span class="price"><sup>$</sup>7.50</span>
+        <button class="btn-add" onclick="addToCart('Chocolate Lava Cake')">
+          <svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+          Add to Cart
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" data-name="grilled salmon" data-desc="seafood" data-price="18.00">
+    <div class="card-img">🐟</div>
+    <div class="card-body">
+      <h2 class="card-name">Grilled Salmon</h2>
+      <p class="card-desc">Atlantic salmon fillet with lemon-dill butter, roasted asparagus, and wild rice.</p>
+      <div class="card-ingredients">
+        <span class="tag">Salmon</span><span class="tag">Lemon</span><span class="tag">Dill</span><span class="tag">Asparagus</span>
+      </div>
+      <div class="card-footer">
+        <span class="price"><sup>$</sup>18.00</span>
+        <button class="btn-add" onclick="addToCart('Grilled Salmon')">
+          <svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+          Add to Cart
+        </button>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+
+</div>
+
+<!-- CART FAB -->
+<button class="cart-fab" onclick="showCart()" title="View cart">
+  <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+    <circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/>
+    <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
+  </svg>
+  <span class="cart-count" id="cartCount">0</span>
+</button>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<footer>
+  &copy; 2024 Food Shop · Made with ❤️ · All prices in USD
+</footer>
+
+<script>
+  let cart = [];
+  let currentView = 'grid';
+
+  function addToCart(name) {
+    cart.push(name);
+    const btn = document.getElementById('cartCount');
+    btn.textContent = cart.length;
+    btn.style.display = 'flex';
+    showToast(`🛒 "${name}" added to cart!`);
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2400);
+  }
+
+  function showCart() {
+    if (cart.length === 0) { showToast('🛒 Your cart is empty'); return; }
+    const counts = cart.reduce((a, n) => (a[n] = (a[n]||0)+1, a), {});
+    const list = Object.entries(counts).map(([n,c]) => `${n}${c>1?' x'+c:''}`).join(', ');
+    showToast(`🛒 Cart: ${list}`);
+  }
+
+  function filterCards() {
+    const q = document.getElementById('searchInput').value.toLowerCase();
+    const cards = document.querySelectorAll('#foodGrid .card');
+    let visible = 0;
+    cards.forEach(c => {
+      const match = c.dataset.name.includes(q) || c.dataset.desc.includes(q);
+      c.style.display = match ? '' : 'none';
+      if (match) visible++;
+    });
+    document.getElementById('visibleCount').textContent = visible;
+
+    const emptyEl = document.getElementById('emptyState');
+    if (visible === 0 && !emptyEl) {
+      const e = document.createElement('div');
+      e.id = 'emptyState';
+      e.className = 'empty';
+      e.innerHTML = `<div class="empty-icon">🍽️</div><h2>No dishes found</h2><p>Try a different search term.</p>`;
+      document.getElementById('foodGrid').appendChild(e);
+    } else if (visible > 0 && emptyEl) {
+      emptyEl.remove();
+    }
+  }
+
+  function sortCards() {
+    const val = document.getElementById('sortSelect').value;
+    const grid = document.getElementById('foodGrid');
+    const cards = [...grid.querySelectorAll('.card[data-price]')];
+    cards.sort((a, b) => {
+      if (val === 'price-asc')  return parseFloat(a.dataset.price) - parseFloat(b.dataset.price);
+      if (val === 'price-desc') return parseFloat(b.dataset.price) - parseFloat(a.dataset.price);
+      if (val === 'name-asc')   return a.dataset.name.localeCompare(b.dataset.name);
+      return 0;
+    });
+    cards.forEach(c => grid.appendChild(c));
+  }
+
+  function setView(v) {
+    currentView = v;
+    const grid = document.getElementById('foodGrid');
+    const gBtn = document.getElementById('gridBtn');
+    const lBtn = document.getElementById('listBtn');
+    if (v === 'list') {
+      grid.classList.add('list-view');
+      lBtn.classList.add('active');
+      gBtn.classList.remove('active');
+    } else {
+      grid.classList.remove('list-view');
+      gBtn.classList.add('active');
+      lBtn.classList.remove('active');
+    }
+  }
+</script>
+
+</body>
+</html>
